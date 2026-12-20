@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenPit × FlagRush Paintball — Partner Pitch Deck</title>
+  <style>
+    :root {
+      --bg: #0b0e11;
+      --card: #141a22;
+      --border: #25303d;
+      --text: #eef3f8;
+      --muted: #96a6b9;
+      --dim: #64748b;
+      --lime: #b8ff00;
+      --cyan: #00d4ff;
+      --amber: #ffb020;
+      --red: #ff4757;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .topbar {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1080px;
+      min-height: 580px;
+      background: linear-gradient(155deg, #131a23 0%, #0d1218 55%, #0f1812 100%);
+      border: 1px solid #304052;
+      border-radius: 18px;
+      padding: 46px 52px;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.5);
+      position: relative;
+      overflow: hidden;
+    }
+    .slide.active { display: flex; }
+    .slide::after {
+      content: '';
+      position: absolute;
+      top: -120px;
+      right: -120px;
+      width: 360px;
+      height: 360px;
+      background: radial-gradient(circle, rgba(184,255,0,0.11), transparent 70%);
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: ui-monospace, monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--lime);
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: clamp(2.2rem, 4vw, 3.4rem); margin: 0 0 14px; letter-spacing: -0.03em; line-height: 1.06; }
+    h2 { font-size: clamp(1.6rem, 2.7vw, 2.3rem); margin: 0 0 14px; letter-spacing: -0.025em; line-height: 1.15; }
+    p.lead { font-size: 1.12rem; line-height: 1.55; color: var(--muted); max-width: 68ch; margin: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
+    @media (max-width: 780px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .slide { padding: 28px 22px; } }
+    .box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .box.lime { border-color: rgba(184,255,0,0.45); box-shadow: inset 0 2px 0 var(--lime); }
+    .box.cyan { border-color: rgba(0,212,255,0.45); box-shadow: inset 0 2px 0 var(--cyan); }
+    .stat-num { font-size: 2rem; font-weight: 800; font-family: ui-monospace, monospace; margin: 6px 0 4px; }
+    .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      color: var(--lime);
+      background: rgba(184,255,0,0.12);
+      margin-right: 6px;
+    }
+    .badge.cyan { color: var(--cyan); background: rgba(0,212,255,0.12); border-color: rgba(0,212,255,0.35); }
+    ul { margin: 10px 0 0; padding-left: 20px; line-height: 1.55; color: #dbe5f0; }
+    li { margin-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 0.92rem; }
+    th { text-align: left; padding: 10px; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); }
+    td { padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .lime-t { color: var(--lime); }
+    .cyan-t { color: var(--cyan); }
+    .amber-t { color: var(--amber); }
+    .red-t { color: var(--red); }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 16px;
+      margin-top: 28px;
+      font-size: 0.8rem;
+      color: var(--dim);
+    }
+    .controls {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+    }
+    button {
+      padding: 10px 18px;
+      border-radius: 9px;
+      border: 1px solid #334357;
+      background: #1a222d;
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.primary { background: var(--lime); color: #0b0e11; border-color: var(--lime); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    @media print {
+      body { padding: 0; background: #0b0e11; }
+      .topbar, .controls { display: none !important; }
+      .slide { display: flex !important; page-break-after: always; min-height: 94vh; box-shadow: none; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span><strong>OpenPit × FlagRush Paintball</strong> · Standalone Partner Pitch Deck</span>
+    <div>
+      <button onclick="window.print()" style="padding:6px 12px; font-size:0.78rem;">Print / Save PDF</button>
+    </div>
+  </div>
+
+  <!-- 1 -->
+  <section class="slide active">
+    <div>
+      <div class="kicker">01 / Open-Source Initiative to Grow Paintball</div>
+      <div style="margin-bottom:14px;">
+        <span class="badge">MIT Licensed · $0 Forever</span>
+        <span class="badge cyan">Built for Fields &amp; Industry Partners</span>
+      </div>
+      <h1>OpenPit <span class="lime-t">×</span> <span class="cyan-t">FlagRush Paintball</span></h1>
+      <p class="lead">Esports-grade matchmaking, ready-up social lobbies, and a dual chess-clock competitive format—released as <strong>free, open-source infrastructure</strong> so every local paintball field guarantees great games every weekend.</p>
+      <div class="grid-3">
+        <div class="box"><div class="label">Software License Cost</div><div class="stat-num lime-t">$0</div><div style="color:var(--muted);font-size:0.86rem;">MIT open source, zero SaaS tax</div></div>
+        <div class="box"><div class="label">New Hardware Required</div><div class="stat-num cyan-t">None</div><div style="color:var(--muted);font-size:0.86rem;">Runs offline on any phone or tablet</div></div>
+        <div class="box"><div class="label">Single Goal</div><div class="stat-num amber-t">Growth</div><div style="color:var(--muted);font-size:0.86rem;">Turn walk-ons into lifers</div></div>
+      </div>
+    </div>
+    <div class="footer"><span>OpenPit × FlagRush · Free &amp; Open Source</span><span class="mono">1 / 10</span></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div>
+      <div class="kicker">02 / The Problem</div>
+      <h2>Why Walk-Ons Quit Before Becoming Tournament Players</h2>
+      <p class="lead">Paintball doesn’t have a marker or gear problem—modern gear is incredible. It has a <strong>matchmaking, progression, and watchability</strong> gap.</p>
+      <div class="grid-2">
+        <div class="box"><div class="label red-t">At Local Fields Today</div><ul><li>Lopsided pickup games: D3 regulars stomping weekend players</li><li>No persistent MMR, match history, or sense of “ranking up”</li><li>Finding a squad still lives in fragmented Facebook groups</li></ul></div>
+        <div class="box"><div class="label amber-t">In Symmetric X-Ball</div><ul><li>Shared clocks create garbage time and stalling when ahead</li><li>Early body loss = snowball; no alternate win condition</li><li>Hard for non-players to watch: 5 simultaneous duels, no focal point</li></ul></div>
+      </div>
+    </div>
+    <div class="footer"><span>OpenPit × FlagRush</span><span class="mono">2 / 10</span></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div>
+      <div class="kicker">03 / The Core Insight</div>
+      <h2>Every Modern Esport Won by Solving “Ready Up” First</h2>
+      <p class="lead">CS2, Valorant, and Rocket League don’t ask a brand-new player to recruit a 5-man roster, register for a tournament, and book a hotel just to play a fair game.</p>
+      <div class="grid-3">
+        <div class="box"><div class="label lime-t">1. Show Up &amp; Ready Up</div><p style="color:var(--muted);">Scan a QR code at the staging table. Solo players, duos, or walk-on guests check in in 10 seconds.</p></div>
+        <div class="box"><div class="label cyan-t">2. Guaranteed Fair Teams</div><p style="color:var(--muted);">OpenSkill (patent-free TrueSkill equivalent) balances rosters right to 50% / 50% predicted win probability.</p></div>
+        <div class="box"><div class="label amber-t">3. Rank Up &amp; Find a Squad</div><p style="color:var(--muted);">Persistent MMR, teammate chemistry, and LFG profiles organically funnel locals into D5/D4 tournament teams.</p></div>
+      </div>
+    </div>
+    <div class="footer"><span>OpenPit × FlagRush</span><span class="mono">3 / 10</span></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div>
+      <div class="kicker">04 / Two Modular Layers</div>
+      <h2>Ruleset-Independent Hub + Optional Flagship Format</h2>
+      <p class="lead">Fields never have to adopt a new game mode on Day 1. OpenPit balances X-Ball, Mech 3v3, Hyperball, or weekend walk-ons immediately.</p>
+      <div class="grid-2">
+        <div class="box lime"><div class="label lime-t">Layer 1 · Universal</div><h3 style="margin:6px 0;">OpenPit Matchmaker</h3><ul><li>QR Ready-Up queue + walk-on guest check-in</li><li>OpenSkill (μ, σ) balancing + duo party linking</li><li>Fair bench rotation (nobody sits back-to-back)</li><li>Separate MMR ladders per format bucket</li><li>30-second Simple W/L result logger</li></ul></div>
+        <div class="box cyan"><div class="label cyan-t">Layer 2 · Optional Flagship</div><h3 style="margin:6px 0;">FlagRush Dual Chess Clock</h3><ul><li>Asymmetric Offense vs. Defense innings (3v3 to 7v7)</li><li>Separate offensive time banks + per-inning cap</li><li>Race-to-X or Bank Exhaustion end modes</li><li>NXL Minor / Major / Gross fouls mapped to clock economics</li><li>Paired Extra Innings OT — <strong>Fastest Score Wins</strong></li></ul></div>
+      </div>
+    </div>
+    <div class="footer"><span>OpenPit × FlagRush</span><span class="mono">4 / 10</span></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <div>
+      <div class="kicker">05 / Game Theory of the Dual Chess Clock</div>
+      <h2>Turning Time Into Ammo Eliminates Garbage Time</h2>
+      <p class="lead">Only Offense’s bank ticks. Defense can’t score—so every extra 15 seconds held shrinks Offense’s scoring budget. And <strong>20s min burn + 20s concede penalty</strong> closes the breakout-reroll exploit cleanly.</p>
+      <table>
+        <thead><tr><th>Inning Outcome</th><th>Elapsed</th><th>Formula: max(elapsed, 20s) + penalty</th><th>Burned</th><th>Strategic Effect</th></tr></thead>
+        <tbody>
+          <tr><td class="lime-t"><strong>Fast Flag Rush (+1)</strong></td><td class="mono">0:14</td><td class="mono">max(14, 20)</td><td class="mono lime-t"><strong>0:20</strong></td><td>Rewards speed (3.0 pts/min), blocks 8s spam</td></tr>
+          <tr><td class="cyan-t"><strong>Normal Score (+1/+2)</strong></td><td class="mono">0:45</td><td class="mono">max(45, 20)</td><td class="mono"><strong>0:45</strong></td><td>Exact active offensive time spent</td></tr>
+          <tr><td class="red-t"><strong>Bad-Break Concede</strong></td><td class="mono">0:06</td><td class="mono">max(6, 20) + 20s</td><td class="mono red-t"><strong>0:40</strong></td><td>Kills free “reroll the break” exploit</td></tr>
+          <tr><td class="amber-t"><strong>Late 1v4 Towel Concede</strong></td><td class="mono">0:35</td><td class="mono">max(35, 20) + 20s</td><td class="mono amber-t"><strong>0:55</strong></td><td>Saves 65s vs. getting bled to 2:00 cap</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:0.82rem;color:var(--dim);margin-top:14px;">Consecutive offensive innings when opponent hits 0:00 keep a mandatory Pit Break (default 75s) for rest &amp; reload.</p>
+    </div>
+    <div class="footer"><span>OpenPit × FlagRush</span><span class="mono">5 / 10</span></div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <div>
+      <div class="kicker">06 / Built for Real Paintball Fields</div>
+      <h2>Zero New Hardware. Offline-First. 30-Second Turnaround.</h2>
+      <p class="lead">Field software fails when it assumes perfect LTE, forces six taps per round, or demands custom electronics.</p>
+      <div class="grid-2">
+        <ul>
+          <li><strong>Offline-First:</strong> Local storage ledger keeps running when cell bars vanish; syncs later</li>
+          <li><strong>Sunlight-Readable Ref UI:</strong> Glove-friendly oversized buttons + Web Audio airhorn for Bluetooth PA speakers</li>
+          <li><strong>Zero Gear Changes:</strong> Existing bunkers, flags, markers, pods, and NXL ref signals</li>
+        </ul>
+        <ul>
+          <li><strong>Scales 3v3 to 7v7:</strong> Proportional banks &amp; caps (plus uneven walk-on splits)</li>
+          <li><strong>Broadcast-Ready Flow:</strong> Offense → Defense funnels cameras &amp; spectators to one focal point</li>
+          <li><strong>Optional Future Add-On:</strong> Open-source ~$30 ESP32 wireless flag buzzer &amp; OBS overlay HUD</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>OpenPit × FlagRush</span><span class="mono">6 / 10</span></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <div>
+      <div class="kicker">07 / Why Fields &amp; Industry Partners Win</div>
+      <h2>Zero Licensing Fees — The Entire Industry Captures the Upside</h2>
+      <p class="lead">When local fields deliver fair, social, ranked paintball every weekend, the entire industry flywheel accelerates.</p>
+      <div class="grid-3">
+        <div class="box"><div class="label lime-t">Partner Fields</div><p style="color:var(--muted);">Higher repeat attendance and weekend paint sales—solo players show up knowing they’ll get tight, welcoming games.</p></div>
+        <div class="box"><div class="label cyan-t">Equipment Makers</div><p style="color:var(--muted);">Nothing drives gear upgrades and league participation faster than catching the competitive bug and joining a local squad.</p></div>
+        <div class="box"><div class="label amber-t">Industry Halo</div><p style="color:var(--muted);">Zero lock-in MIT software. Any partner can co-sponsor open Field Partner badges and pilot events to visibly grow the sport.</p></div>
+      </div>
+    </div>
+    <div class="footer"><span>OpenPit × FlagRush</span><span class="mono">7 / 10</span></div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <div>
+      <div class="kicker">08 / APPA / PBLeagues Ecosystem</div>
+      <h2>Respects APPA/PBLI — Zero Scraping, Zero Conflict</h2>
+      <p class="lead">OpenPit doesn’t replace PBLeagues tournament management. It builds the missing <strong>everyday local matchmaking &amp; team-formation layer</strong> beneath it.</p>
+      <div class="grid-2">
+        <div class="box"><div class="label cyan-t">Today (No API Needed)</div><ul><li>Optional APPA/PBLI ID &amp; division seed initial OpenSkill (μ, σ)</li><li>Organizers verify classification at check-in</li><li>Actual win/loss performance overtakes the seed within 5–10 matches</li></ul></div>
+        <div class="box"><div class="label lime-t">Future Official Adapter</div><ul><li>Clean <span class="mono">RatingSeedProvider</span> interface already built in</li><li>Plug in read-only PBLI lookups if partnered</li><li>Funnel new local squads straight into official events</li></ul></div>
+      </div>
+    </div>
+    <div class="footer"><span>OpenPit × FlagRush</span><span class="mono">8 / 10</span></div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div>
+      <div class="kicker">09 / Working Prototype Today</div>
+      <h2>Not Vaporware — Working, Unit-Tested Open-Source Code</h2>
+      <p class="lead">Shipped as a clean TypeScript monorepo with zero proprietary dependencies.</p>
+      <div class="grid-3">
+        <div class="box"><div class="label lime-t">@openpit/core</div><p style="color:var(--muted);">OpenSkill balancer, duo integrity, bench rotation, APPA priors, deterministic FlagRush reducer &amp; Vitest suite.</p></div>
+        <div class="box"><div class="label cyan-t">@openpit/web</div><p style="color:var(--muted);">Offline Ready-Up Lobby, Live Dual Chess-Clock Runner with PA airhorn, MMR Ladder &amp; Find-a-Squad hub.</p></div>
+        <div class="box"><div class="label amber-t">Open Ledger</div><p style="color:var(--muted);">Append-only CSV/JSON match telemetry to prove balance, Offense PPM, Defense hold times, and retention.</p></div>
+      </div>
+    </div>
+    <div class="footer"><span>OpenPit × FlagRush</span><span class="mono">9 / 10</span></div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <div>
+      <div class="kicker">10 / The Ask — 4-Weekend Field Pilot</div>
+      <h2>One Simple Pilot to Prove It With Real Data</h2>
+      <p class="lead">No software budget or league overhaul needed—just <strong>1–3 partner fields</strong> running four Saturday sessions.</p>
+      <div class="grid-3">
+        <div class="box"><div class="label lime-t">1. Fields (1–3 Sites)</div><p style="color:var(--muted);">Run the free QR Ready-Up lobby for Saturday speedball or mech open play (classic rules or FlagRush).</p></div>
+        <div class="box"><div class="label cyan-t">2. Measure (4 Weekends)</div><p style="color:var(--muted);">Track predicted-vs-actual close games, repeat check-ins, Offense PPM, Defense hold times &amp; player feedback.</p></div>
+        <div class="box"><div class="label amber-t">3. Publish Openly</div><p style="color:var(--muted);">Share gameplay video, anonymized telemetry, and tuned v1.1 rules back to all of paintball on GitHub.</p></div>
+      </div>
+      <div class="box lime" style="margin-top:22px; background:linear-gradient(135deg,#16220f,#0f1920);">
+        <div style="font-size:1.2rem;font-weight:800;">“Free, open-source infrastructure built strictly to grow the game.”</div>
+        <div style="color:var(--muted);margin-top:6px;">Ryan Kenaley · MIT Open-Source · github.com/rkenaley/openpit</div>
+      </div>
+    </div>
+    <div class="footer"><span>OpenPit × FlagRush · Let’s Run a Pilot</span><span class="mono">10 / 10</span></div>
+  </section>
+
+  <div class="controls">
+    <button id="prevBtn" onclick="go(-1)">← Previous</button>
+    <span class="mono" id="counter" style="color:var(--muted);">Slide 1 / 10 · Use ← / → keys</span>
+    <button id="nextBtn" class="primary" onclick="go(1)">Next →</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let idx = 0;
+    function render() {
+      slides.forEach((el, i) => el.classList.toggle('active', i === idx));
+      document.getElementById('prevBtn').disabled = idx === 0;
+      document.getElementById('nextBtn').disabled = idx === slides.length - 1;
+      document.getElementById('counter').textContent = `Slide ${idx + 1} / ${slides.length} · Use ← / → keys`;
+    }
+    function go(delta) {
+      idx = Math.max(0, Math.min(slides.length - 1, idx + delta));
+      render();
+    }
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    render();
+  </script>
+</body>
+</html>
