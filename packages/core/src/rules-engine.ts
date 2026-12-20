@@ -1,6 +1,13 @@
-import type { FlagRushConfig, MatchStatsDelta, TeamSide } from './types.js';
+import type {
+  FieldZone,
+  FlagRushConfig,
+  MatchStatsDelta,
+  TeamSide,
+} from './types.js';
 
 export type FoulSeverity = 'minor' | 'major' | 'gross_major';
+
+export type BurnMode = 'normal' | 'concede' | 'snatch';
 
 export type FlagRushPhase =
   | 'pre_match'
@@ -16,17 +23,17 @@ export interface InningLogEntry {
   offense: TeamSide;
   defense: TeamSide;
   outcome:
-    | 'flag_pull'
-    | 'endline_cross'
-    | 'flag_and_endline'
+    | 'wall_hang'
+    | 'snatch'
     | 'concede'
     | 'time_cap'
     | 'bank_expired'
     | 'dogso_award';
+  zoneReached: FieldZone;
   pointsScored: number;
   elapsedSeconds: number;
   minBurnApplied: boolean;
-  concedePenaltyApplied: number;
+  extraPenaltyApplied: number; // +20s concede or +15s snatch turnover
   foulClockDelta: number; // positive = burned extra, negative = credited back
   totalBankBurned: number;
   bankRemainingAfter: number;
@@ -39,7 +46,7 @@ export interface FoulLogEntry {
   role: 'offense' | 'defense';
   severity: FoulSeverity;
   bodyPulls: number;
-  clockEffectSeconds: number; // + for penalty burned on O, - for credit restored to O
+  clockEffectSeconds: number;
   awardedPoints: number;
   nullifiedObjective: boolean;
   description: string;
@@ -64,6 +71,8 @@ export interface FlagRushState {
   otCurrentHalf: OtHalfResult | null;
   otPreviousHalf: OtHalfResult | null;
   offense: TeamSide;
+  /** Farthest zone reached cleanly by the carried flag in the live inning (0..3) */
+  currentZone: FieldZone;
   score: Record<TeamSide, number>;
   /** Remaining offensive clock bank in seconds (regulation) */
   bankSeconds: Record<TeamSide, number>;
@@ -73,9 +82,7 @@ export interface FlagRushState {
   inningCapRemaining: number;
   /** Live pit-break countdown between innings */
   pitBreakRemaining: number;
-  /** Flag has been pulled during the current inning (used when flagEndsInning=false) */
-  flagPulledInInning: boolean;
-  /** Pending NXL body pulls queued for current inning or next turn */
+  /** Pending NXL body pulls queued for current inning */
   pendingBodyPulls: Record<TeamSide, number>;
   /** Foul clock adjustments accumulated during the current inning (+ burns extra, - credits back) */
   currentInningFoulDelta: number;
@@ -130,33 +137,50 @@ export function roundTenths(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
+export function pointsForZone(
+  zone: FieldZone,
+  config: Pick<FlagRushConfig, 'zone1Points' | 'zone2Points' | 'zone3Points'>
+): number {
+  if (zone === 1) return config.zone1Points;
+  if (zone === 2) return config.zone2Points;
+  if (zone === 3) return config.zone3Points;
+  return 0;
+}
+
 /**
- * Core FlagRush clock-burn calculation.
- * - Legit finish at 14s => max(14, 20) = 20s
- * - Legit finish at 45s => 45s
- * - Bad-break concede at 6s => max(6, 20) + 20 = 40s
- * - Late 1v4 concede at 35s => 35 + 20 = 55s
+ * Core FlagRush NSL-Harmonized clock-burn calculation:
+ * - Normal finish (Wall Hang / Time Cap): max(elapsed, 20s)
+ * - Snatch (Defense turnover bonus):      max(elapsed, 20s) + 15s
+ * - Concede (Offense towel, 0 pts):       max(elapsed, 20s) + 20s
  */
 export function computeInningBurn(
   elapsedSeconds: number,
-  isConcede: boolean,
-  config: Pick<FlagRushConfig, 'roundMinBurnSeconds' | 'concedePenaltySeconds'>,
+  mode: BurnMode,
+  config: Pick<
+    FlagRushConfig,
+    'roundMinBurnSeconds' | 'concedePenaltySeconds' | 'snatchBurnPenaltySeconds'
+  >,
   foulClockDelta = 0
 ): {
   baseBurn: number;
   minBurnApplied: boolean;
-  concedePenaltyApplied: number;
+  extraPenaltyApplied: number;
   totalBurn: number;
 } {
   const safeElapsed = Math.max(0, roundTenths(elapsedSeconds));
   const minBurnApplied = safeElapsed < config.roundMinBurnSeconds;
   const baseBurn = Math.max(safeElapsed, config.roundMinBurnSeconds);
-  const concedePenaltyApplied = isConcede ? config.concedePenaltySeconds : 0;
+  const extraPenaltyApplied =
+    mode === 'concede'
+      ? config.concedePenaltySeconds
+      : mode === 'snatch'
+        ? config.snatchBurnPenaltySeconds
+        : 0;
   const totalBurn = Math.max(
     0,
-    roundTenths(baseBurn + concedePenaltyApplied + foulClockDelta)
+    roundTenths(baseBurn + extraPenaltyApplied + foulClockDelta)
   );
-  return { baseBurn, minBurnApplied, concedePenaltyApplied, totalBurn };
+  return { baseBurn, minBurnApplied, extraPenaltyApplied, totalBurn };
 }
 
 export function createFlagRushState(
@@ -178,12 +202,12 @@ export function createFlagRushState(
     otCurrentHalf: null,
     otPreviousHalf: null,
     offense: startingOffense,
+    currentZone: 0,
     score: { A: 0, B: 0 },
     bankSeconds: { A: cfg.bankSeconds, B: cfg.bankSeconds },
     inningElapsedSeconds: 0,
     inningCapRemaining: Math.min(cfg.roundCapSeconds, cfg.bankSeconds),
     pitBreakRemaining: cfg.pitBreakSeconds,
-    flagPulledInInning: false,
     pendingBodyPulls: { A: 0, B: 0 },
     currentInningFoulDelta: 0,
     totalElapsedSeconds: 0,
@@ -192,7 +216,7 @@ export function createFlagRushState(
     innings: [],
     fouls: [],
     eventSummary: [
-      `FlagRush ${cfg.teamSize}v${cfg.teamSize} ready · Bank ${formatClock(cfg.bankSeconds)} · Cap ${formatClock(cfg.roundCapSeconds)} · Min ${cfg.roundMinBurnSeconds}s + ${cfg.concedePenaltySeconds}s concede`,
+      `FlagRush ${cfg.teamSize}v${cfg.teamSize} · Bank ${formatClock(cfg.bankSeconds)} · Zones 1/2/3 + Hang ${cfg.wallHangPoints} · Snatch +${cfg.snatchBurnPenaltySeconds}s · Concede +${cfg.concedePenaltySeconds}s`,
     ],
     stats: {
       teamA: {
@@ -200,8 +224,9 @@ export function createFlagRushState(
         offensivePoints: 0,
         defensiveSecondsHeld: 0,
         defensivePointsAllowed: 0,
-        flagPulls: 0,
-        endlineCrosses: 0,
+        wallHangs: 0,
+        snatches: 0,
+        zonePoints: 0,
         concessions: 0,
         fouls: 0,
       },
@@ -210,8 +235,9 @@ export function createFlagRushState(
         offensivePoints: 0,
         defensiveSecondsHeld: 0,
         defensivePointsAllowed: 0,
-        flagPulls: 0,
-        endlineCrosses: 0,
+        wallHangs: 0,
+        snatches: 0,
+        zonePoints: 0,
         concessions: 0,
         fouls: 0,
       },
@@ -269,6 +295,7 @@ function finalizeInning(
   rawState: FlagRushState,
   outcome: InningLogEntry['outcome'],
   pointsScored: number,
+  zoneReached: FieldZone,
   note?: string
 ): FlagRushState {
   const state = cloneState(rawState);
@@ -276,25 +303,30 @@ function finalizeInning(
   const defense = oppositeSide(offense);
   const elapsed = roundTenths(state.inningElapsedSeconds);
 
-  const isConcede = outcome === 'concede';
+  const burnMode: BurnMode =
+    outcome === 'concede'
+      ? 'concede'
+      : outcome === 'snatch'
+        ? 'snatch'
+        : 'normal';
+
   let totalBankBurned = elapsed;
   let minBurnApplied = false;
-  let concedePenaltyApplied = 0;
+  let extraPenaltyApplied = 0;
 
   if (!state.isOt) {
     if (outcome === 'bank_expired') {
       totalBankBurned = state.bankSeconds[offense];
-      concedePenaltyApplied = 0;
     } else {
       const burn = computeInningBurn(
         elapsed,
-        isConcede,
+        burnMode,
         state.config,
         state.currentInningFoulDelta
       );
       totalBankBurned = burn.totalBurn;
       minBurnApplied = burn.minBurnApplied;
-      concedePenaltyApplied = burn.concedePenaltyApplied;
+      extraPenaltyApplied = burn.extraPenaltyApplied;
     }
     state.bankSeconds[offense] = Math.max(
       0,
@@ -311,13 +343,18 @@ function finalizeInning(
   offStats.offensivePoints += pointsScored;
   defStats.defensiveSecondsHeld = roundTenths(defStats.defensiveSecondsHeld + elapsed);
   defStats.defensivePointsAllowed += pointsScored;
-  if (outcome === 'flag_pull') offStats.flagPulls += 1;
-  if (outcome === 'endline_cross') offStats.endlineCrosses += 1;
-  if (outcome === 'flag_and_endline') {
-    offStats.flagPulls += 1;
-    offStats.endlineCrosses += 1;
+
+  if (outcome === 'wall_hang' || outcome === 'dogso_award') {
+    offStats.wallHangs += 1;
+  } else {
+    offStats.zonePoints += pointsScored;
   }
-  if (isConcede) offStats.concessions += 1;
+  if (outcome === 'snatch') {
+    defStats.snatches += 1;
+  }
+  if (outcome === 'concede') {
+    offStats.concessions += 1;
+  }
 
   state.innings.push({
     inningNumber: state.inningNumber,
@@ -326,31 +363,32 @@ function finalizeInning(
     offense,
     defense,
     outcome,
+    zoneReached,
     pointsScored,
     elapsedSeconds: elapsed,
     minBurnApplied,
-    concedePenaltyApplied,
+    extraPenaltyApplied,
     foulClockDelta: state.currentInningFoulDelta,
     totalBankBurned,
-    bankRemainingAfter: state.isOt ? state.config.otInningCapSeconds : state.bankSeconds[offense],
+    bankRemainingAfter: state.isOt
+      ? state.config.otInningCapSeconds
+      : state.bankSeconds[offense],
     note,
   });
 
   const tag = state.isOt ? `OT${state.otPairIndex}` : `Inn ${state.inningNumber}`;
   const label =
-    outcome === 'flag_pull'
-      ? `Flag Pull (+${pointsScored})`
-      : outcome === 'endline_cross'
-        ? `Endline Cross (+${pointsScored})`
-        : outcome === 'flag_and_endline'
-          ? `Flag + Endline (+${pointsScored})`
-          : outcome === 'concede'
-            ? 'Conceded'
-            : outcome === 'dogso_award'
-              ? `Goal-Line Award (+${pointsScored})`
-              : outcome === 'bank_expired'
-                ? 'Bank Expired'
-                : 'Time Cap Hold';
+    outcome === 'wall_hang'
+      ? `WALL HANG (+${pointsScored})`
+      : outcome === 'snatch'
+        ? `SNATCH by Team ${defense} (Z${zoneReached}: +${pointsScored} to O)`
+        : outcome === 'concede'
+          ? 'Conceded (0 pts)'
+          : outcome === 'dogso_award'
+            ? `Wall Hang Award (+${pointsScored})`
+            : outcome === 'bank_expired'
+              ? `Bank Expired (Z${zoneReached}: +${pointsScored})`
+              : `Time Cap Hold (Z${zoneReached}: +${pointsScored})`;
 
   state.eventSummary.push(
     state.isOt
@@ -359,13 +397,13 @@ function finalizeInning(
   );
 
   // Clear per-inning counters
-  state.flagPulledInInning = false;
+  state.currentZone = 0;
   state.currentInningFoulDelta = 0;
   state.inningElapsedSeconds = 0;
   state.pendingBodyPulls[offense] = 0;
   state.pendingBodyPulls[defense] = 0;
 
-  // Determine match end or next inning
+  // Extra Innings OT logic
   if (state.isOt) {
     const half: OtHalfResult = {
       offense,
@@ -375,7 +413,6 @@ function finalizeInning(
     };
 
     if (!state.otPreviousHalf) {
-      // First half of OT pair finished -> swap offense for second half
       state.otPreviousHalf = half;
       state.offense = defense;
       state.inningNumber += 1;
@@ -385,7 +422,6 @@ function finalizeInning(
       return state;
     }
 
-    // Both halves of this OT pair finished -> evaluate Fastest OT Wins!
     const first = state.otPreviousHalf;
     const second = half;
     state.otPreviousHalf = null;
@@ -399,7 +435,6 @@ function finalizeInning(
       return state;
     }
 
-    // Same points scored! If > 0 points, FASTEST OT WINS!
     if (first.points > 0 && Math.abs(first.elapsedSeconds - second.elapsedSeconds) >= 0.05) {
       const winner =
         first.elapsedSeconds < second.elapsedSeconds ? first.offense : second.offense;
@@ -407,14 +442,12 @@ function finalizeInning(
       const loseTime = Math.max(first.elapsedSeconds, second.elapsedSeconds);
       state.winner = winner;
       state.phase = 'match_over';
-      state.winReason = `Fastest OT win (${formatClockPrecise(winTime)} vs ${formatClockPrecise(loseTime)})`;
+      state.winReason = `Fastest OT win (${first.points} pts in ${formatClockPrecise(winTime)} vs ${formatClockPrecise(loseTime)})`;
       state.eventSummary.push(`FINAL: Team ${winner} wins — ${state.winReason}`);
       return state;
     }
 
-    // Still deadlocked (both held to 0, or exact identical time to 0.1s) -> next OT pair
     state.otPairIndex += 1;
-    // Alternate who attacks first in the next pair
     state.otFirstOffense = oppositeSide(state.otFirstOffense);
     state.offense = state.otFirstOffense;
     state.inningNumber += 1;
@@ -450,7 +483,6 @@ function finalizeInning(
     }
   }
 
-  // If a team is completely out of bank and strictly behind, they cannot score again -> match over
   if (aBank <= 0 && aScore < bScore) {
     state.winner = 'B';
     state.phase = 'match_over';
@@ -466,7 +498,6 @@ function finalizeInning(
     return state;
   }
 
-  // Both banks exhausted
   if (aBank <= 0 && bBank <= 0) {
     if (aScore !== bScore) {
       const winner: TeamSide = aScore > bScore ? 'A' : 'B';
@@ -476,7 +507,6 @@ function finalizeInning(
       state.eventSummary.push(`FINAL: Team ${winner} wins — ${state.winReason}`);
       return state;
     }
-    // Tied -> Extra Innings OT!
     state.isOt = true;
     state.otPairIndex = 1;
     state.otFirstOffense = oppositeSide(offense);
@@ -492,7 +522,7 @@ function finalizeInning(
     return state;
   }
 
-  // Choose next offensive team (supports consecutive offensive innings if opponent is at 0:00)
+  // Next offensive team (consecutive offense if opponent is at 0:00)
   const preferredNext = oppositeSide(offense);
   let nextOffense: TeamSide = preferredNext;
   if (state.bankSeconds[preferredNext] <= 0 && state.bankSeconds[offense] > 0) {
@@ -516,16 +546,17 @@ export type FlagRushAction =
   | { type: 'TICK'; dtSeconds: number }
   | { type: 'PAUSE' }
   | { type: 'RESUME' }
-  | { type: 'FLAG_PULL' }
-  | { type: 'ENDLINE_CROSS' }
+  | { type: 'SET_ZONE'; zone: FieldZone }
+  | { type: 'WALL_HANG' }
+  | { type: 'SNATCH'; zone?: FieldZone; byWallTag?: boolean }
   | { type: 'CONCEDE' }
-  | { type: 'FORCE_TIME_CAP' }
+  | { type: 'FORCE_TIME_CAP'; zone?: FieldZone }
   | {
       type: 'NXL_FOUL';
       team: TeamSide;
       severity: FoulSeverity;
       nullifyObjective?: boolean;
-      goalLineAwardPoints?: number;
+      goalLineAwardHang?: boolean;
       description?: string;
     };
 
@@ -543,7 +574,7 @@ export function reduceFlagRush(
       next.prePausePhase = null;
       next.inningElapsedSeconds = 0;
       next.inningCapRemaining = getEffectiveInningCap(next, next.offense);
-      next.flagPulledInInning = false;
+      next.currentZone = 0;
       next.currentInningFoulDelta = 0;
       return next;
     }
@@ -555,6 +586,7 @@ export function reduceFlagRush(
       next.phase = 'live_inning';
       next.inningElapsedSeconds = 0;
       next.inningCapRemaining = getEffectiveInningCap(next, next.offense);
+      next.currentZone = 0;
       return next;
     }
 
@@ -571,6 +603,13 @@ export function reduceFlagRush(
       const next = cloneState(state);
       next.phase = state.prePausePhase;
       next.prePausePhase = null;
+      return next;
+    }
+
+    case 'SET_ZONE': {
+      if (state.phase !== 'live_inning' && state.phase !== 'paused') return state;
+      const next = cloneState(state);
+      next.currentZone = action.zone;
       return next;
     }
 
@@ -597,10 +636,12 @@ export function reduceFlagRush(
         next.inningCapRemaining = 0;
         const isBankExpiry =
           !next.isOt && next.bankSeconds[next.offense] <= next.config.roundCapSeconds;
+        const pts = pointsForZone(next.currentZone, next.config);
         return finalizeInning(
           next,
           isBankExpiry ? 'bank_expired' : 'time_cap',
-          next.flagPulledInInning ? next.config.flagPoints : 0
+          pts,
+          next.currentZone
         );
       }
 
@@ -609,50 +650,47 @@ export function reduceFlagRush(
       return next;
     }
 
-    case 'FLAG_PULL': {
+    case 'WALL_HANG': {
       if (state.phase !== 'live_inning' && state.phase !== 'paused') return state;
-      if (state.config.flagEndsInning) {
-        return finalizeInning(state, 'flag_pull', state.config.flagPoints);
-      }
-      const next = cloneState(state);
-      next.flagPulledInInning = true;
-      next.eventSummary.push(
-        `Inn ${next.inningNumber} · Team ${next.offense} pulled center flag at ${formatClockPrecise(next.inningElapsedSeconds)}`
+      // Wall Hang overwrites zone points with wallHangPoints (default 10)
+      return finalizeInning(
+        state,
+        'wall_hang',
+        state.config.wallHangPoints,
+        3
       );
-      return next;
     }
 
-    case 'ENDLINE_CROSS': {
+    case 'SNATCH': {
       if (state.phase !== 'live_inning' && state.phase !== 'paused') return state;
-      if (state.flagPulledInInning && !state.config.flagEndsInning) {
-        return finalizeInning(
-          state,
-          'flag_and_endline',
-          state.config.flagPoints + state.config.endlinePoints
-        );
-      }
-      return finalizeInning(state, 'endline_cross', state.config.endlinePoints);
+      const zone = action.zone ?? state.currentZone;
+      const pts = pointsForZone(zone, state.config);
+      return finalizeInning(
+        state,
+        'snatch',
+        pts,
+        zone,
+        action.byWallTag ? 'Breakout wall snatch' : 'Flag snatch'
+      );
     }
 
     case 'CONCEDE': {
       if (state.phase !== 'live_inning' && state.phase !== 'paused') return state;
-      return finalizeInning(
-        state,
-        'concede',
-        state.flagPulledInInning && !state.config.flagEndsInning
-          ? state.config.flagPoints
-          : 0
-      );
+      // Conceding awards 0 zone points (prevents bad-break zone farming)
+      return finalizeInning(state, 'concede', 0, 0);
     }
 
     case 'FORCE_TIME_CAP': {
       if (state.phase !== 'live_inning' && state.phase !== 'paused') return state;
+      const zone = action.zone ?? state.currentZone;
+      const pts = pointsForZone(zone, state.config);
       const isBankExpiry =
-        !state.isOt && state.bankSeconds[state.offense] <= state.config.roundCapSeconds;
+        !state.isOt && state.inningElapsedSeconds >= state.bankSeconds[state.offense];
       return finalizeInning(
         state,
         isBankExpiry ? 'bank_expired' : 'time_cap',
-        state.flagPulledInInning ? state.config.flagPoints : 0
+        pts,
+        zone
       );
     }
 
@@ -685,7 +723,7 @@ export function reduceFlagRush(
         severity: action.severity,
         bodyPulls: rule.bodyPulls,
         clockEffectSeconds: next.isOt ? 0 : clockEffectSeconds,
-        awardedPoints: action.goalLineAwardPoints ?? 0,
+        awardedPoints: action.goalLineAwardHang ? next.config.wallHangPoints : 0,
         nullifiedObjective: Boolean(action.nullifyObjective),
         description: desc,
         timestampSeconds: next.totalElapsedSeconds,
@@ -701,11 +739,12 @@ export function reduceFlagRush(
         `FOUL (Inn ${next.inningNumber}) · ${desc} · ${clockNote}`
       );
 
-      if (action.goalLineAwardPoints && role === 'defense') {
+      if (action.goalLineAwardHang && role === 'defense') {
         return finalizeInning(
           next,
           'dogso_award',
-          action.goalLineAwardPoints,
+          next.config.wallHangPoints,
+          3,
           desc
         );
       }
@@ -722,7 +761,18 @@ export function previewConcedeBurn(state: FlagRushState): number {
   if (state.isOt) return roundTenths(state.inningElapsedSeconds);
   const burn = computeInningBurn(
     state.inningElapsedSeconds,
-    true,
+    'concede',
+    state.config,
+    state.currentInningFoulDelta
+  );
+  return Math.min(state.bankSeconds[state.offense], burn.totalBurn);
+}
+
+export function previewSnatchBurn(state: FlagRushState): number {
+  if (state.isOt) return roundTenths(state.inningElapsedSeconds);
+  const burn = computeInningBurn(
+    state.inningElapsedSeconds,
+    'snatch',
     state.config,
     state.currentInningFoulDelta
   );

@@ -1,83 +1,102 @@
-# FlagRush Paintball v1.0 — Formalized Ruleset Specification
+# FlagRush Paintball v1.1 — Formalized Ruleset Specification
 
-> **Asymmetric Offense / Defense Paintball on a Dual Chess Clock**  
+> **NSL-Harmonized Asymmetric Flag Carry on a Dual Chess Clock**  
 > Part of the open-source [OpenPit](README.md) initiative.
 
 ---
 
 ## 1. Core Concept
 
-Instead of a single shared countdown clock over a symmetric Team Deathmatch, **FlagRush** gives **each team its own offensive time bank**.
+**FlagRush Paintball** fuses the proven arena territory scoring and defensive counterplay of **NSL Speedsoft** with a **dual offensive chess clock** and **standard NXL officiating**:
 
-- Only the **Offensive** team's clock runs during an inning.
-- The **Defensive** team cannot score — their reward is **denying points and burning Offense's clock**.
-- Time becomes a scarce, strategic resource: **Points per Second** replaces pure kill-em-all grinding.
-- **No extra hardware required**: plays on standard inflatable bunkers with a center flag/buzzer and any phone/tablet running OpenPit.
+- **Offense starts with the flag** and carries it across marked field zones toward Defense's breakout wall.
+- **Only Offense's clock bank ticks** during an inning. Defense cannot score directly — Defense wins by **holding territory**, **bleeding Offense's clock**, or pulling off an active **Snatch** (which ends the inning and burns a `+15s` turnover clock bonus off Offense's bank).
+- **No Bonus Try** (keeps turnaround fast and clean for local fields and tournaments alike).
+- **Standard NXL penalties** (Minor / Major / Gross) keep referee training near zero.
 
 ---
 
 ## 2. Team Sizes & Default Scaling (3v3 to 7v7)
 
-| Team Size | Offensive Bank / Team | Inning Cap | Min Burn | Concede Penalty | Pit Break | OT Inning Cap |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **3v3** | `4:00` (240s) | `1:15` (75s) | `20s` | `+20s` | `75s` | `1:00` (60s) |
-| **4v4** | `5:00` (300s) | `1:35` (95s) | `20s` | `+20s` | `75s` | `1:15` (75s) |
-| **5v5** *(Standard)* | `6:00` (360s) | `2:00` (120s) | `20s` | `+20s` | `75s` | `1:30` (90s) |
-| **6v6** | `7:30` (450s) | `2:15` (135s) | `20s` | `+20s` | `75s` | `1:45` (105s) |
-| **7v7** | `9:00` (540s) | `2:30` (150s) | `20s` | `+20s` | `75s` | `2:00` (120s) |
+| Team Size | Offensive Bank / Team | Inning Cap | Min Burn | Snatch Turnover | Concede Penalty | Pit Break | OT Cap |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **3v3** | `4:00` (240s) | `1:15` (75s) | `20s` | `+15s` | `+20s` | `75s` | `1:00` |
+| **4v4** | `5:00` (300s) | `1:35` (95s) | `20s` | `+15s` | `+20s` | `75s` | `1:15` |
+| **5v5** *(Standard)* | `6:00` (360s) | `2:00` (120s) | `20s` | `+15s` | `+20s` | `75s` | `1:30` |
+| **6v6** | `7:30` (450s) | `2:15` (135s) | `20s` | `+15s` | `+20s` | `75s` | `1:45` |
+| **7v7** | `9:00` (540s) | `2:30` (150s) | `20s` | `+15s` | `+20s` | `75s` | `2:00` |
 
-All parameters are stored in versioned JSON presets inside `packages/core/src/rules-presets.ts` so playtest data can tune values without breaking historical ladders.
-
----
-
-## 3. Scoring Objectives
-
-- **Center Flag Pull (`+1` point):** Clean offensive player reaches and pulls the center objective (placed at or slightly on Defense's side of the 50). Default v1: ends the inning immediately (`flagEndsInning: true`).
-- **Endline Cross (`+2` points):** Any clean offensive player crosses Defense's back endline / start station. Ends the inning immediately.
-- **No-Goal / Time Cap Hold (`0` points):** Defense prevents Offense from scoring before the per-inning cap expires.
-
-*Optional variant toggle:* `flagEndsInning: false` allows a single player or teammate to grab the flag **and** cross the endline in the same inning for `3` total points.
+All parameters are stored in versioned presets in `packages/core/src/rules-presets.ts`.
 
 ---
 
-## 4. Clock-Burn Economics (Killing the Breakout-Reroll Exploit)
+## 3. Flag Handling & Paintball Ergonomics (NSL-Harmonized)
 
-To stop Offense from conceding immediately for free after a bad breakout (`t = 6s`), every regulation inning uses:
+To harmonize directly with NSL while keeping paintball markers 100% two-handed:
+
+- **Clip / Streamer Flag:** Offense starts with a lightweight, high-visibility clip/wrist-loop streamer flag attached visibly (never folded, pocketed, or tucked inside gear).
+- **Direct Handoff Only — No Throwing or Sliding:** Exactly like NSL, teammates may transfer the flag **only by direct handoff**. Throwing, tossing, or sliding the flag across the field is a penalty (*Flag Throw*).
+- **Drop-on-Spot & One-Possession Rule:**
+  - If the flag carrier is eliminated, they must drop the flag immediately on the spot (no late drop / extra steps across a zone line).
+  - A live carrier may lay the flag on the ground (never on or over a bunker), but **cannot pick it up again** during that inning; another live teammate who has not dropped it may pick it up.
+
+---
+
+## 4. Scoring Scale (NSL-Harmonized Territory + Wall Hang)
+
+Three marked floor lines divide the field beyond Offense's home start zone (suggested: Zone 1 at Offense's 35–40, Zone 2 past the 50, Zone 3 in Defense's red zone):
+
+- **Home Box (Zone 0):** `0` points
+- **Zone 1:** **`1` point**
+- **Zone 2:** **`2` points**
+- **Zone 3:** **`3` points**
+- **Wall Hang (Opposing Breakout Wall):** **`10` points** — ends the inning immediately and **overwrites** zone points.
+- **Concede:** **`0` points** (forfeits any zone points in that inning to prevent bad-break zone farming).
+
+---
+
+## 5. Defense Counterplay: The Snatch (+15s Turnover Bonus)
+
+A live defender executes a **Snatch** by either:
+1. Physically touching the flag (dropped on the ground or on a carrier), **OR**
+2. Tagging Offense's starting breakout wall before Offense scores a Wall Hang.
+
+**Effect of a Snatch:**
+- Ends the inning immediately.
+- Locks Offense to only the **Zone Points (`0 / 1 / 2 / 3`)** where the flag sat at the moment of the Snatch.
+- **Turnover Clock Bonus:** Deducts an extra **`+15s`** off Offense's clock bank (on top of `max(elapsed, 20s)`), rewarding aggressive defensive counter-pushes without letting Defense score directly.
+
+---
+
+## 6. Clock-Burn Economics
 
 ```text
-total_bank_burned = max(elapsed_seconds, 20) + (is_concede ? 20 : 0) + foul_clock_delta
+total_bank_burned = max(elapsed_seconds, 20) + extra_penalty + foul_clock_delta
 ```
 
-- **Unlimited concessions allowed** (no hard cap to track).
-- **Mandatory minimum burn:** `20s` per completed inning.
-- **Concession penalty:** `+20s` added on top of `max(elapsed, 20s)`.
+Where `extra_penalty` is `0s` (Wall Hang / Time Cap), `+15s` (**Snatch** turnover), or `+20s` (**Concede**, unlimited concessions, `0` pts).
 
-| Scenario | Elapsed Time | Bank Burned | Why It Works |
-| :--- | :---: | :---: | :--- |
-| Fast legit flag rush (`+1`) | `0:14` | **`0:20`** | Rewards fast offense (`3.0 pts/min`) without absurd 8s spam rushes |
-| Normal objective score | `0:45` | **`0:45`** | Exact active time spent |
-| Bad-break concede | `0:06` | **`0:40`** | Hurts *worse* than giving up a fast flag — kills free rerolls |
-| Tactical late 1v4 towel | `0:35` | **`0:55`** | Saves `65s` vs. getting bled to the `2:00` cap |
-
----
-
-## 5. Match End Modes
-
-### A. Bank Exhaustion (Default — Pure Chess Clock)
-- Play alternates Offense/Defense with a configurable `pitBreakSeconds` rest (default `75s`) between innings.
-- **Early Win:** If a team's bank reaches `0:00` and they are **strictly behind**, the match ends immediately.
-- **Consecutive Offensive Innings:** If Team A's bank reaches `0:00` while **ahead or tied** and Team B still has time left, **Team B takes consecutive offensive innings** (each separated by the `pitBreakSeconds` rest) until Team B overtakes Team A or hits `0:00`.
-- When both banks hit `0:00`, higher score wins. Ties enter **Extra Innings OT**.
-
-### B. Race-to-X with Chess Clocks
-- First team to reach `targetPoints` (e.g., `7`) wins immediately.
-- If a team's bank hits `0:00` before reaching `targetPoints`, they cannot score again; the opponent plays remaining bank time to pass them.
+| Inning Outcome | Elapsed | Formula | Bank Burned | Points | Why It Works |
+| :--- | :---: | :--- | :---: | :---: | :--- |
+| Fast Wall Hang | `0:14` | `max(14, 20)` | **`0:20`** | **`+10`** | Explosive reward for clean speed, caps sub-20s spam |
+| Standard Wall Hang | `0:45` | `max(45, 20)` | **`0:45`** | **`+10`** | Exact active time spent |
+| Early Defensive Snatch (Z1) | `0:14` | `max(14, 20) + 15s` | **`0:35`** | `+1` | Huge defensive turnover swing |
+| Late Defensive Snatch (Z2) | `0:32` | `max(32, 20) + 15s` | **`0:47`** | `+2` | Cuts off a 10-pt hang + taxes Offense's bank |
+| Bad-Break Concede | `0:06` | `max(6, 20) + 20s` | **`0:40`** | `0` | Kills free breakout rerolls & zone farming |
+| Late 1v4 Towel Concede | `0:35` | `max(35, 20) + 20s` | **`0:55`** | `0` | Saves `65s` vs. getting bled to the `2:00` cap |
 
 ---
 
-## 6. NXL Fouls Mapped to Clock Economics
+## 7. Match End Modes
 
-Existing NXL referee training transfers directly:
+- **Bank Exhaustion (Default):** Alternating Offense/Defense with a mandatory `75s` pit break between innings. If a team hits `0:00` while strictly behind, match ends immediately. If a team hits `0:00` while ahead or tied and the opponent still has bank left, the opponent takes **consecutive offensive innings** (separated by `75s` pit breaks) until they overtake or hit `0:00`.
+- **Race-to-X with Chess Clocks (e.g., Race to 25):** First team to reach `targetPoints` wins immediately. If a team's bank hits `0:00` first, they stop scoring while the opponent plays remaining bank time to pass them.
+
+---
+
+## 8. NXL Penalty Structure Mapped to Clock Economics
+
+Existing NXL referee calls transfer directly:
 
 | NXL Severity | Body Pull | If Offense Fouls | If Defense Fouls |
 | :--- | :---: | :--- | :--- |
@@ -85,22 +104,16 @@ Existing NXL referee training transfers directly:
 | **Major** | `2-for-1` | `+30s` burned on O bank | `-20s` credited back to O bank |
 | **Gross Major** | `3-for-1` + Eject | `+45s` burned on O bank | `-30s` credited back to O bank |
 
-- **Ref checks pause the active clock** so slow adjudication never penalizes Offense.
-- **Objective Nullification:** Any flag pull or endline cross made by an offending (dirty) player is voided.
-- **Goal-Line Denial Clause:** If Defense commits a Major/Gross foul specifically to deny an imminent clean flag pull or endline cross, refs may award the point immediately.
+- **Ref checks pause the active clock.**
+- **Flag Throw / Late Flag Drop:** Penalized under Minor/Major NXL structure; illegal advancement does not count toward zone points.
+- **Goal-Line Denial Clause:** If Defense commits a flagrant Major/Gross foul specifically denying an imminent clean Wall Hang, referees may award the `10`-point Wall Hang directly.
 
 ---
 
-## 7. Extra Innings Overtime (**Fastest OT Wins**)
+## 9. Extra Innings Overtime (**Fastest OT Wins**)
 
-If tied after both teams' banks expire:
-1. Play **paired extra innings**: both teams receive one offensive turn capped at `otInningCapSeconds` (`1:30` in 5v5, `1:00` in 3v3).
-2. Higher points scored in the OT pair wins immediately.
-3. **Tiebreaker — Fastest OT Wins:** If both teams score the **same positive number of points** in the pair, the team with the **lower elapsed offensive time** (measured to `0.1s`) wins immediately.
-4. If both teams are held to `0` points (or tie identically to `0.1s`), advance to another OT pair with alternating first-offense order.
-
----
-
-## 8. Field Design Guidance
-
-FlagRush works on existing symmetric airball layouts, **and gets dramatically better on asymmetric layouts** with deliberate longitudinal sightline blockers ("lanes/hallways"). Placing the center flag slightly toward Defense's side of the 50 prevents a single back player from locking both the flag and the far flank simultaneously, rewarding dynamic offensive adjustments after the break.
+No 1v1 Bonus Try. If tied when both banks reach `0:00`:
+1. Play **paired extra innings** (each team gets 1 offensive inning capped at `otInningCapSeconds`).
+2. Higher points scored in the OT pair wins immediately (e.g., Wall Hang `10` beats Zone 3 `3`).
+3. **Tiebreaker — Fastest OT Wins:** If both teams score the **same positive points**, the team with the **lower elapsed offensive time** (to `0.1s`) wins immediately.
+4. If both teams score `0` (or tie identically to `0.1s`), advance to the next paired OT inning with alternating first-offense order.

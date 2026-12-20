@@ -148,13 +148,13 @@ export function PitchDeckView({ onJumpToLobby, onJumpToRunner }: PitchDeckViewPr
             </div>
             <div className="team-card team-b">
               <span className="badge badge-cyan mb-2">Layer 2 · Optional Flagship</span>
-              <h3 style={{ margin: '6px 0 8px' }}>{BRAND.flagshipFormatName} Dual Chess Clock</h3>
+              <h3 style={{ margin: '6px 0 8px' }}>{BRAND.flagshipFormatName} Dual Clock</h3>
               <ul className="slide-bullets" style={{ marginTop: 4, fontSize: '0.94rem' }}>
-                <li>Asymmetric Offense vs. Defense innings (3v3 to 7v7)</li>
-                <li>Separate offensive time banks + per-inning cap</li>
-                <li>Race-to-X or Bank Exhaustion end modes</li>
-                <li>NXL Minor / Major / Gross fouls mapped to clock economics</li>
-                <li>Paired Extra Innings OT — <strong>Fastest Score Wins</strong></li>
+                <li>NSL-harmonized flag carry (Zones 1/2/3 = 1/2/3 pts, Wall Hang = 10)</li>
+                <li>Active Defense <strong>Snatch</strong> counterplay (+15s turnover burn)</li>
+                <li>Separate offensive time banks + per-inning cap (3v3 to 7v7)</li>
+                <li>Standard NXL Minor / Major / Gross fouls mapped to clock economics</li>
+                <li>Paired Extra Innings OT — <strong>Fastest Score Wins</strong> (no Bonus Try)</li>
               </ul>
             </div>
           </div>
@@ -168,7 +168,7 @@ export function PitchDeckView({ onJumpToLobby, onJumpToRunner }: PitchDeckViewPr
         <div>
           <h2 className="slide-h2">Turning Time Into Ammo Eliminates Garbage Time</h2>
           <p className="slide-lead">
-            Unlike shared clocks, only Offense’s bank ticks. Defense can’t score—so <strong>every extra 15 seconds held shrinks Offense’s scoring budget.</strong> And the 20s + 20s burn rule kills free breakout rerolls cleanly:
+            Only Offense’s bank ticks. Defense wins by holding zones, bleeding time, or landing an active <strong>Snatch (+15s turnover burn)</strong>—while 20s min + 20s concede closes breakout rerolls cleanly:
           </p>
           <div style={{ overflowX: 'auto' }} className="mt-4">
             <table className="data-table">
@@ -176,39 +176,39 @@ export function PitchDeckView({ onJumpToLobby, onJumpToRunner }: PitchDeckViewPr
                 <tr>
                   <th>Inning Outcome</th>
                   <th>Elapsed</th>
-                  <th>Formula: max(elapsed, 20s) + penalty</th>
-                  <th>Bank Burned</th>
-                  <th>Strategic Consequence</th>
+                  <th>Formula: max(elapsed, 20s) + bonus</th>
+                  <th>Burned</th>
+                  <th>Pts</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td className="fw-bold text-lime">Fast Flag Rush (+1)</td>
+                  <td className="fw-bold text-lime">Fast Wall Hang</td>
                   <td className="mono">0:14</td>
                   <td className="mono text-muted">max(14, 20)</td>
                   <td className="mono fw-bold text-lime">0:20</td>
-                  <td className="text-sm">High efficiency (3.0 pts/min), no 8s spam rushes</td>
+                  <td className="mono fw-bold text-lime">+10</td>
                 </tr>
                 <tr>
-                  <td className="fw-bold text-cyan">Standard Score (+1/+2)</td>
-                  <td className="mono">0:45</td>
-                  <td className="mono text-muted">max(45, 20)</td>
-                  <td className="mono fw-bold">0:45</td>
-                  <td className="text-sm">Exact real offensive time spent</td>
+                  <td className="fw-bold text-cyan">Defense Snatch (Zone 2)</td>
+                  <td className="mono">0:32</td>
+                  <td className="mono text-muted">max(32, 20) + 15s turnover</td>
+                  <td className="mono fw-bold text-cyan">0:47</td>
+                  <td className="mono">+2</td>
                 </tr>
                 <tr>
                   <td className="fw-bold text-red">Bad-Break Concede</td>
                   <td className="mono">0:06</td>
                   <td className="mono text-muted">max(6, 20) + 20s penalty</td>
                   <td className="mono fw-bold text-red">0:40</td>
-                  <td className="text-sm">Prevents free “bad break reroll” exploit</td>
+                  <td className="mono">0</td>
                 </tr>
                 <tr>
                   <td className="fw-bold text-amber">Late 1v4 Towel Concede</td>
                   <td className="mono">0:35</td>
                   <td className="mono text-muted">max(35, 20) + 20s penalty</td>
                   <td className="mono fw-bold text-amber">0:55</td>
-                  <td className="text-sm">Saves 65s vs. getting bled to the 2:00 cap</td>
+                  <td className="mono">0</td>
                 </tr>
               </tbody>
             </table>

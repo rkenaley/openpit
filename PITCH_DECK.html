@@ -214,7 +214,7 @@
       <p class="lead">Fields never have to adopt a new game mode on Day 1. OpenPit balances X-Ball, Mech 3v3, Hyperball, or weekend walk-ons immediately.</p>
       <div class="grid-2">
         <div class="box lime"><div class="label lime-t">Layer 1 · Universal</div><h3 style="margin:6px 0;">OpenPit Matchmaker</h3><ul><li>QR Ready-Up queue + walk-on guest check-in</li><li>OpenSkill (μ, σ) balancing + duo party linking</li><li>Fair bench rotation (nobody sits back-to-back)</li><li>Separate MMR ladders per format bucket</li><li>30-second Simple W/L result logger</li></ul></div>
-        <div class="box cyan"><div class="label cyan-t">Layer 2 · Optional Flagship</div><h3 style="margin:6px 0;">FlagRush Dual Chess Clock</h3><ul><li>Asymmetric Offense vs. Defense innings (3v3 to 7v7)</li><li>Separate offensive time banks + per-inning cap</li><li>Race-to-X or Bank Exhaustion end modes</li><li>NXL Minor / Major / Gross fouls mapped to clock economics</li><li>Paired Extra Innings OT — <strong>Fastest Score Wins</strong></li></ul></div>
+        <div class="box cyan"><div class="label cyan-t">Layer 2 · Optional Flagship</div><h3 style="margin:6px 0;">FlagRush Dual Clock</h3><ul><li>NSL-harmonized flag carry (Zones 1/2/3 = 1/2/3, Wall Hang = 10)</li><li>Active Defense <strong>Snatch</strong> counterplay (+15s turnover burn)</li><li>Separate offensive time banks + per-inning cap (3v3 to 7v7)</li><li>Standard NXL Minor / Major / Gross fouls mapped to clock economics</li><li>Paired Extra Innings OT — <strong>Fastest Score Wins</strong> (no Bonus Try)</li></ul></div>
       </div>
     </div>
     <div class="footer"><span>OpenPit × FlagRush</span><span class="mono">4 / 10</span></div>
@@ -225,14 +225,14 @@
     <div>
       <div class="kicker">05 / Game Theory of the Dual Chess Clock</div>
       <h2>Turning Time Into Ammo Eliminates Garbage Time</h2>
-      <p class="lead">Only Offense’s bank ticks. Defense can’t score—so every extra 15 seconds held shrinks Offense’s scoring budget. And <strong>20s min burn + 20s concede penalty</strong> closes the breakout-reroll exploit cleanly.</p>
+      <p class="lead">Only Offense’s bank ticks. Defense wins by holding zones, bleeding time, or landing a <strong>Snatch (+15s turnover burn)</strong>—while <strong>20s min + 20s concede</strong> kills free breakout rerolls cleanly.</p>
       <table>
-        <thead><tr><th>Inning Outcome</th><th>Elapsed</th><th>Formula: max(elapsed, 20s) + penalty</th><th>Burned</th><th>Strategic Effect</th></tr></thead>
+        <thead><tr><th>Inning Outcome</th><th>Elapsed</th><th>Formula: max(elapsed, 20s) + bonus</th><th>Burned</th><th>Pts</th></tr></thead>
         <tbody>
-          <tr><td class="lime-t"><strong>Fast Flag Rush (+1)</strong></td><td class="mono">0:14</td><td class="mono">max(14, 20)</td><td class="mono lime-t"><strong>0:20</strong></td><td>Rewards speed (3.0 pts/min), blocks 8s spam</td></tr>
-          <tr><td class="cyan-t"><strong>Normal Score (+1/+2)</strong></td><td class="mono">0:45</td><td class="mono">max(45, 20)</td><td class="mono"><strong>0:45</strong></td><td>Exact active offensive time spent</td></tr>
-          <tr><td class="red-t"><strong>Bad-Break Concede</strong></td><td class="mono">0:06</td><td class="mono">max(6, 20) + 20s</td><td class="mono red-t"><strong>0:40</strong></td><td>Kills free “reroll the break” exploit</td></tr>
-          <tr><td class="amber-t"><strong>Late 1v4 Towel Concede</strong></td><td class="mono">0:35</td><td class="mono">max(35, 20) + 20s</td><td class="mono amber-t"><strong>0:55</strong></td><td>Saves 65s vs. getting bled to 2:00 cap</td></tr>
+          <tr><td class="lime-t"><strong>Fast Wall Hang</strong></td><td class="mono">0:14</td><td class="mono">max(14, 20)</td><td class="mono lime-t"><strong>0:20</strong></td><td class="mono lime-t"><strong>+10</strong></td></tr>
+          <tr><td class="cyan-t"><strong>Defense Snatch (Zone 2)</strong></td><td class="mono">0:32</td><td class="mono">max(32, 20) + 15s turnover</td><td class="mono cyan-t"><strong>0:47</strong></td><td class="mono">+2</td></tr>
+          <tr><td class="red-t"><strong>Bad-Break Concede</strong></td><td class="mono">0:06</td><td class="mono">max(6, 20) + 20s penalty</td><td class="mono red-t"><strong>0:40</strong></td><td class="mono">0</td></tr>
+          <tr><td class="amber-t"><strong>Late 1v4 Towel Concede</strong></td><td class="mono">0:35</td><td class="mono">max(35, 20) + 20s penalty</td><td class="mono amber-t"><strong>0:55</strong></td><td class="mono">0</td></tr>
         </tbody>
       </table>
       <p style="font-size:0.82rem;color:var(--dim);margin-top:14px;">Consecutive offensive innings when opponent hits 0:00 keep a mandatory Pit Break (default 75s) for rest &amp; reload.</p>

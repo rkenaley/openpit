@@ -5,7 +5,6 @@ export function buildFlagRushConfig(
   overrides: Partial<FlagRushConfig> = {}
 ): FlagRushConfig {
   const size = Math.max(3, Math.min(7, Math.round(teamSize)));
-  // Proportional scaling: smaller teams break faster; larger teams defend tighter
   const defaultsBySize: Record<number, { bank: number; cap: number; ot: number }> = {
     3: { bank: 240, cap: 75, ot: 60 },
     4: { bank: 300, cap: 95, ot: 75 },
@@ -17,16 +16,18 @@ export function buildFlagRushConfig(
   return {
     teamSize: size,
     endMode: 'bank_exhaustion',
-    targetPoints: 7,
+    targetPoints: 25,
     bankSeconds: d.bank,
     roundCapSeconds: d.cap,
     roundMinBurnSeconds: 20,
     concedePenaltySeconds: 20,
+    snatchBurnPenaltySeconds: 15,
     pitBreakSeconds: 75,
     otInningCapSeconds: d.ot,
-    flagPoints: 1,
-    endlinePoints: 2,
-    flagEndsInning: true,
+    zone1Points: 1,
+    zone2Points: 2,
+    zone3Points: 3,
+    wallHangPoints: 10,
     ...overrides,
   };
 }
@@ -34,7 +35,7 @@ export function buildFlagRushConfig(
 export const RULESET_PRESETS: RulesetDescriptor[] = [
   {
     id: 'flagrush-5v5',
-    name: 'FlagRush 5v5 (Dual Chess Clock)',
+    name: 'FlagRush 5v5 (Dual Clock · NSL Scoring)',
     shortName: 'FlagRush 5s',
     kind: 'flagrush',
     ratingBucket: 'flagrush-5v5',
@@ -43,12 +44,12 @@ export const RULESET_PRESETS: RulesetDescriptor[] = [
     maxTeamSize: 5,
     allowUneven: false,
     description:
-      '6:00 offensive banks, 2:00 cap, 20s min burn, +20s concede penalty, Flag = 1, Endline = 2, NXL fouls, fastest extra-innings OT wins.',
+      '6:00 banks, 2:00 cap, Zones 1/2/3 = 1/2/3 pts, Wall Hang = 10 pts, Snatch = +15s turnover burn, 20s min + 20s concede, NXL fouls, fastest OT wins.',
     flagRush: buildFlagRushConfig(5),
   },
   {
     id: 'flagrush-3v3',
-    name: 'FlagRush 3v3 (Fast Bank)',
+    name: 'FlagRush 3v3 (Fast Bank · NSL Scoring)',
     shortName: 'FlagRush 3s',
     kind: 'flagrush',
     ratingBucket: 'flagrush-3v3',
@@ -57,12 +58,12 @@ export const RULESET_PRESETS: RulesetDescriptor[] = [
     maxTeamSize: 3,
     allowUneven: false,
     description:
-      '4:00 offensive banks, 1:15 cap, 20s min burn, +20s concede penalty. Built for tight local rosters and rapid-fire playtesting.',
+      '4:00 banks, 1:15 cap, Zones 1/2/3 + 10-pt Wall Hang, +15s Snatch turnover burn. Built for tight local rosters and rapid playtesting.',
     flagRush: buildFlagRushConfig(3),
   },
   {
     id: 'flagrush-7v7',
-    name: 'FlagRush 7v7 (Full Squad)',
+    name: 'FlagRush 7v7 (Full Squad · NSL Scoring)',
     shortName: 'FlagRush 7s',
     kind: 'flagrush',
     ratingBucket: 'flagrush-7v7',
@@ -71,13 +72,13 @@ export const RULESET_PRESETS: RulesetDescriptor[] = [
     maxTeamSize: 7,
     allowUneven: false,
     description:
-      '9:00 offensive banks, 2:30 cap, 20s min burn, +20s concede penalty. Classic 7-man feel with asymmetric objective pressure.',
+      '9:00 banks, 2:30 cap, Zones 1/2/3 + 10-pt Wall Hang, +15s Snatch turnover burn. Classic 7-man tactical depth.',
     flagRush: buildFlagRushConfig(7),
   },
   {
     id: 'flagrush-race-5v5',
-    name: 'FlagRush 5v5 (Race to 7)',
-    shortName: 'FR5 Race-7',
+    name: 'FlagRush 5v5 (Race to 25)',
+    shortName: 'FR5 Race-25',
     kind: 'flagrush',
     ratingBucket: 'flagrush-5v5',
     teamSize: 5,
@@ -85,8 +86,8 @@ export const RULESET_PRESETS: RulesetDescriptor[] = [
     maxTeamSize: 5,
     allowUneven: false,
     description:
-      'First to 7 points with 6:00 offensive banks. Hit 0:00 early and you stop scoring while your opponent chases.',
-    flagRush: buildFlagRushConfig(5, { endMode: 'race_to', targetPoints: 7 }),
+      'First to 25 points with 6:00 offensive banks (Zones 1/2/3, Wall Hang = 10, +15s Snatch burn).',
+    flagRush: buildFlagRushConfig(5, { endMode: 'race_to', targetPoints: 25 }),
   },
   {
     id: 'xball-5v5',

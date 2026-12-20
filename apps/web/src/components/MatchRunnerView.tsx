@@ -6,8 +6,11 @@ import {
   formatClockPrecise,
   NXL_FOUL_RULES,
   oppositeSide,
+  pointsForZone,
   previewConcedeBurn,
+  previewSnatchBurn,
   reduceFlagRush,
+  type FieldZone,
   type FlagRushState,
   type FoulSeverity,
   type MatchStatsDelta,
@@ -24,6 +27,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  ShieldAlert,
   SkipForward,
   Trophy,
   Undo2,
@@ -49,6 +53,13 @@ interface MatchRunnerViewProps {
   onBackToLobby: () => void;
 }
 
+const ZONES: Array<{ z: FieldZone; label: string; ptsLabel: string }> = [
+  { z: 0, label: 'Home Box', ptsLabel: '0 pts' },
+  { z: 1, label: 'Zone 1', ptsLabel: '+1 pt' },
+  { z: 2, label: 'Zone 2', ptsLabel: '+2 pts' },
+  { z: 3, label: 'Zone 3', ptsLabel: '+3 pts' },
+];
+
 export function MatchRunnerView({
   ruleset,
   assignment,
@@ -71,11 +82,10 @@ export function MatchRunnerView({
   const [showFoulPanel, setShowFoulPanel] = useState(false);
   const [foulTeam, setFoulTeam] = useState<TeamSide>('B');
   const [foulSeverity, setFoulSeverity] = useState<FoulSeverity>('minor');
-  const [goalLineAward, setGoalLineAward] = useState(false);
+  const [goalLineAwardHang, setGoalLineAwardHang] = useState(false);
   const lastBeepSecRef = useRef<number | null>(null);
   const [committed, setCommitted] = useState(false);
 
-  // Reset clock when ruleset changes
   useEffect(() => {
     setClockState(
       createFlagRushState(ruleset.flagRush ?? buildFlagRushConfig(5), 'A')
@@ -93,17 +103,10 @@ export function MatchRunnerView({
     const id = window.setInterval(() => {
       setClockState((prev) => {
         const next = reduceFlagRush(prev, { type: 'TICK', dtSeconds: 0.1 });
-        // Audio cues
         if (soundOn) {
-          if (
-            prev.phase === 'live_inning' &&
-            next.phase === 'pit_break'
-          ) {
+          if (prev.phase === 'live_inning' && next.phase === 'pit_break') {
             playAirhorn(500);
-          } else if (
-            prev.phase === 'live_inning' &&
-            next.phase === 'match_over'
-          ) {
+          } else if (prev.phase === 'live_inning' && next.phase === 'match_over') {
             playAirhorn(650);
           } else if (
             next.phase === 'live_inning' &&
@@ -133,7 +136,10 @@ export function MatchRunnerView({
     return () => window.clearInterval(id);
   }, [isFlagRush, clockState.phase, soundOn]);
 
-  const dispatch = (action: Parameters<typeof reduceFlagRush>[1], sound?: () => void) => {
+  const dispatch = (
+    action: Parameters<typeof reduceFlagRush>[1],
+    sound?: () => void
+  ) => {
     setHistory((h) => [...h.slice(-29), clockState]);
     lastBeepSecRef.current = null;
     if (soundOn && sound) sound();
@@ -188,7 +194,7 @@ export function MatchRunnerView({
   const teamANames = assignment.teamA.map((p) => p.callsign).join(', ');
   const teamBNames = assignment.teamB.map((p) => p.callsign).join(', ');
 
-  // -------- SIMPLE RESULT MODE (Ruleset-Independent) --------
+  // -------- SIMPLE RESULT MODE --------
   if (!isFlagRush) {
     return (
       <div style={{ maxWidth: 760, margin: '0 auto' }}>
@@ -296,9 +302,11 @@ export function MatchRunnerView({
     );
   }
 
-  // -------- FLAGRUSH LIVE DUAL CHESS-CLOCK MODE --------
+  // -------- FLAGRUSH NSL-HARMONIZED DUAL CHESS-CLOCK MODE --------
   const s = clockState;
-  const concedePreview = previewConcedeBurn(s);
+  const concedePreview = Math.round(previewConcedeBurn(s));
+  const snatchPreview = Math.round(previewSnatchBurn(s));
+  const currentZonePts = pointsForZone(s.currentZone, s.config);
   const liveBankA =
     !s.isOt && s.offense === 'A' && s.phase === 'live_inning'
       ? Math.max(0, s.bankSeconds.A - s.inningElapsedSeconds)
@@ -307,6 +315,7 @@ export function MatchRunnerView({
     !s.isOt && s.offense === 'B' && s.phase === 'live_inning'
       ? Math.max(0, s.bankSeconds.B - s.inningElapsedSeconds)
       : s.bankSeconds.B;
+  const isInningInteractive = s.phase === 'live_inning' || s.phase === 'paused';
 
   return (
     <div>
@@ -316,9 +325,7 @@ export function MatchRunnerView({
           <button className="btn btn-sm" onClick={onBackToLobby}>
             <ArrowLeft size={14} /> Lobby
           </button>
-          <span className="badge badge-lime">
-            {ruleset.name}
-          </span>
+          <span className="badge badge-lime">{ruleset.name}</span>
           <span className="badge mono">
             {s.config.endMode === 'race_to'
               ? `RACE TO ${s.config.targetPoints}`
@@ -365,12 +372,8 @@ export function MatchRunnerView({
               <span className="fw-bold text-lime" style={{ fontSize: '1.05rem' }}>
                 TEAM A
               </span>
-              <span
-                className={`badge ${
-                  s.offense === 'A' ? 'badge-lime' : ''
-                }`}
-              >
-                {s.offense === 'A' ? 'OFFENSE' : 'DEFENSE'}
+              <span className={`badge ${s.offense === 'A' ? 'badge-lime' : ''}`}>
+                {s.offense === 'A' ? 'OFFENSE · CARRIES FLAG' : 'DEFENSE'}
               </span>
             </div>
             <div className="text-xs text-dim mb-3">{teamANames}</div>
@@ -378,7 +381,7 @@ export function MatchRunnerView({
 
           <div>
             <div className="stat-label">
-              {s.isOt ? 'OT Inning Cap' : 'Offensive Bank'}
+              {s.isOt ? 'OT Inning Clock' : 'Offensive Bank'}
             </div>
             <div
               className="clock-digits"
@@ -401,14 +404,17 @@ export function MatchRunnerView({
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
+              <div className="text-xs text-dim mono">
+                Hangs {s.stats.teamA.wallHangs} · Snatches {s.stats.teamA.snatches}
+              </div>
               {s.pendingBodyPulls.A > 0 && (
-                <span className="badge badge-red">
+                <span className="badge badge-red mt-2">
                   -{s.pendingBodyPulls.A} Body Pull
                 </span>
               )}
               {s.otPreviousHalf?.offense === 'A' && (
                 <div className="text-xs text-amber mono mt-2">
-                  OT: {s.otPreviousHalf.points} pt in{' '}
+                  OT: {s.otPreviousHalf.points} pts in{' '}
                   {formatClockPrecise(s.otPreviousHalf.elapsedSeconds)}
                 </div>
               )}
@@ -501,7 +507,6 @@ export function MatchRunnerView({
             </button>
           )}
 
-          {/* Fast-forward +15s helper for demo / playtesting */}
           {s.phase === 'live_inning' && (
             <button
               className="btn btn-sm mt-2"
@@ -525,12 +530,8 @@ export function MatchRunnerView({
               <span className="fw-bold text-cyan" style={{ fontSize: '1.05rem' }}>
                 TEAM B
               </span>
-              <span
-                className={`badge ${
-                  s.offense === 'B' ? 'badge-cyan' : ''
-                }`}
-              >
-                {s.offense === 'B' ? 'OFFENSE' : 'DEFENSE'}
+              <span className={`badge ${s.offense === 'B' ? 'badge-cyan' : ''}`}>
+                {s.offense === 'B' ? 'OFFENSE · CARRIES FLAG' : 'DEFENSE'}
               </span>
             </div>
             <div className="text-xs text-dim mb-3">{teamBNames}</div>
@@ -538,7 +539,7 @@ export function MatchRunnerView({
 
           <div>
             <div className="stat-label">
-              {s.isOt ? 'OT Inning Cap' : 'Offensive Bank'}
+              {s.isOt ? 'OT Inning Clock' : 'Offensive Bank'}
             </div>
             <div
               className="clock-digits"
@@ -561,14 +562,17 @@ export function MatchRunnerView({
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
+              <div className="text-xs text-dim mono">
+                Hangs {s.stats.teamB.wallHangs} · Snatches {s.stats.teamB.snatches}
+              </div>
               {s.pendingBodyPulls.B > 0 && (
-                <span className="badge badge-red">
+                <span className="badge badge-red mt-2">
                   -{s.pendingBodyPulls.B} Body Pull
                 </span>
               )}
               {s.otPreviousHalf?.offense === 'B' && (
                 <div className="text-xs text-amber mono mt-2">
-                  OT: {s.otPreviousHalf.points} pt in{' '}
+                  OT: {s.otPreviousHalf.points} pts in{' '}
                   {formatClockPrecise(s.otPreviousHalf.elapsedSeconds)}
                 </div>
               )}
@@ -612,46 +616,66 @@ export function MatchRunnerView({
         </div>
       )}
 
-      {/* Big Outdoor-Readable Action Pad */}
+      {/* Live Territory Tracker + Outdoor-Readable Action Pad */}
       {s.phase !== 'match_over' && (
         <div className="card mb-4">
-          <div className="space-between mb-3">
+          {/* Territory Zone Selector (NSL Harmonized) */}
+          <div className="space-between mb-2">
             <span className="stat-label">
-              Live Scoring Actions · Team {s.offense} on Offense
+              Flag Territory Progress · Team {s.offense} Carrying Flag (Direct Handoff Only · No Throws)
             </span>
             <span className="text-xs text-dim mono">
-              Concede burn right now: {formatClock(Math.round(concedePreview))} (min{' '}
-              {s.config.roundMinBurnSeconds}s + {s.config.concedePenaltySeconds}s penalty
-              {s.currentInningFoulDelta !== 0
-                ? `, fouls ${s.currentInningFoulDelta > 0 ? '+' : ''}${s.currentInningFoulDelta}s`
-                : ''}
-              )
+              Current Zone Lock: Z{s.currentZone} (+{currentZonePts} pts on Snatch/Cap)
+            </span>
+          </div>
+          <div className="action-pad mb-4">
+            {ZONES.map((item) => {
+              const active = s.currentZone === item.z;
+              return (
+                <button
+                  key={item.z}
+                  className={`btn ${active ? 'btn-cyan' : ''}`}
+                  disabled={!isInningInteractive}
+                  onClick={() => dispatch({ type: 'SET_ZONE', zone: item.z }, () => playBeep(520 + item.z * 110, 75, 0.12))}
+                >
+                  {item.label} ({item.ptsLabel})
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="divider" />
+
+          <div className="space-between mb-3">
+            <span className="stat-label">End-Inning &amp; Officiating Actions</span>
+            <span className="text-xs text-dim mono">
+              Snatch burn: {formatClock(snatchPreview)} (+{s.config.snatchBurnPenaltySeconds}s turnover) · Concede burn: {formatClock(concedePreview)} (+{s.config.concedePenaltySeconds}s, 0 pts)
             </span>
           </div>
 
           <div className="action-pad">
             <button
               className="btn btn-primary btn-lg"
-              disabled={s.phase !== 'live_inning' && s.phase !== 'paused'}
-              onClick={() => dispatch({ type: 'FLAG_PULL' }, () => playGoalChime())}
+              disabled={!isInningInteractive}
+              onClick={() => dispatch({ type: 'WALL_HANG' }, () => playAirhorn(520))}
             >
-              <Flag size={18} /> Flag Pull (+{s.config.flagPoints})
+              <Zap size={18} /> Wall Hang (+{s.config.wallHangPoints})
             </button>
 
             <button
               className="btn btn-cyan btn-lg"
-              disabled={s.phase !== 'live_inning' && s.phase !== 'paused'}
-              onClick={() => dispatch({ type: 'ENDLINE_CROSS' }, () => playAirhorn(520))}
+              disabled={!isInningInteractive}
+              onClick={() => dispatch({ type: 'SNATCH' }, () => playGoalChime())}
             >
-              <Zap size={18} /> Endline Cross (+{s.config.endlinePoints})
+              <ShieldAlert size={18} /> Snatch (Z{s.currentZone} · -{snatchPreview}s)
             </button>
 
             <button
               className="btn btn-amber btn-lg"
-              disabled={s.phase !== 'live_inning' && s.phase !== 'paused'}
+              disabled={!isInningInteractive}
               onClick={() => dispatch({ type: 'CONCEDE' }, () => playBeep(240, 260))}
             >
-              Concede (-{Math.round(concedePreview)}s)
+              Concede (0 pts · -{concedePreview}s)
             </button>
 
             <button
@@ -712,18 +736,16 @@ export function MatchRunnerView({
                           type: 'NXL_FOUL',
                           team: foulTeam,
                           severity: foulSeverity,
-                          goalLineAwardPoints:
-                            goalLineAward && foulTeam !== s.offense
-                              ? s.config.flagPoints
-                              : undefined,
+                          goalLineAwardHang:
+                            goalLineAwardHang && foulTeam !== s.offense,
                         },
                         () => playFoulBuzz()
                       );
-                      setGoalLineAward(false);
+                      setGoalLineAwardHang(false);
                       setShowFoulPanel(false);
                     }}
                   >
-                    Assess Foul
+                    Assess NXL Foul
                   </button>
                 </div>
               </div>
@@ -731,10 +753,10 @@ export function MatchRunnerView({
                 <label className="row text-sm mt-2" style={{ cursor: 'pointer' }}>
                   <input
                     type="checkbox"
-                    checked={goalLineAward}
-                    onChange={(e) => setGoalLineAward(e.target.checked)}
+                    checked={goalLineAwardHang}
+                    onChange={(e) => setGoalLineAwardHang(e.target.checked)}
                   />
-                  Denied clear flag/endline score — award +{s.config.flagPoints} pt immediately
+                  Flagrant foul denied clean Wall Hang — award +{s.config.wallHangPoints} pts immediately
                 </label>
               )}
             </div>
@@ -786,6 +808,7 @@ export function MatchRunnerView({
                     <th>Inn</th>
                     <th>Off</th>
                     <th>Outcome</th>
+                    <th>Zone</th>
                     <th>Pts</th>
                     <th>Played</th>
                     <th>Burned</th>
@@ -805,6 +828,7 @@ export function MatchRunnerView({
                         </span>
                       </td>
                       <td className="text-xs">{inn.outcome.replace('_', ' ')}</td>
+                      <td className="mono text-xs">Z{inn.zoneReached}</td>
                       <td className="mono fw-bold">{inn.pointsScored}</td>
                       <td className="mono">{formatClockPrecise(inn.elapsedSeconds)}</td>
                       <td className="mono text-amber">

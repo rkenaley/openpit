@@ -143,8 +143,9 @@ export function createSeededRating(
     offensivePoints: 0,
     defensiveSecondsHeld: 0,
     defensivePointsAllowed: 0,
-    flagPulls: 0,
-    endlineCrosses: 0,
+    wallHangs: 0,
+    snatches: 0,
+    zonePoints: 0,
     concessions: 0,
     foulsCommitted: 0,
   };

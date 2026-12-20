@@ -349,8 +349,9 @@ export function applyMatchResult(
           prev.defensiveSecondsHeld + (sideStats?.defensiveSecondsHeld ?? 0),
         defensivePointsAllowed:
           prev.defensivePointsAllowed + (sideStats?.defensivePointsAllowed ?? 0),
-        flagPulls: prev.flagPulls + (sideStats?.flagPulls ?? 0),
-        endlineCrosses: prev.endlineCrosses + (sideStats?.endlineCrosses ?? 0),
+        wallHangs: prev.wallHangs + (sideStats?.wallHangs ?? 0),
+        snatches: prev.snatches + (sideStats?.snatches ?? 0),
+        zonePoints: prev.zonePoints + (sideStats?.zonePoints ?? 0),
         concessions: prev.concessions + (sideStats?.concessions ?? 0),
         foulsCommitted: prev.foulsCommitted + (sideStats?.fouls ?? 0),
       };

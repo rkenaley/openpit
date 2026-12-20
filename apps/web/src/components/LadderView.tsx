@@ -187,8 +187,8 @@ export function LadderView({
                     MMR (<span style={{ textTransform: 'none' }}>±σ</span>)
                   </th>
                   <th>W–L–T</th>
+                  <th>Hangs / Snatch</th>
                   <th>PPM (Off)</th>
-                  <th>Avg Hold (D)</th>
                   <th>Calibration</th>
                 </tr>
               </thead>
@@ -198,11 +198,6 @@ export function LadderView({
                   const ppm =
                     r.offensiveSeconds > 0
                       ? ((r.offensivePoints / r.offensiveSeconds) * 60).toFixed(2)
-                      : '—';
-                  const gamesWithD = r.matchesPlayed || 0;
-                  const avgHold =
-                    r.defensiveSecondsHeld > 0 && gamesWithD > 0
-                      ? `${Math.round(r.defensiveSecondsHeld / gamesWithD)}s/m`
                       : '—';
                   const calPct = Math.min(100, Math.round((r.matchesPlayed / 10) * 100));
 
@@ -243,8 +238,11 @@ export function LadderView({
                       <td className="mono">
                         {r.wins}–{r.losses}–{r.ties}
                       </td>
+                      <td className="mono">
+                        <span className="text-lime">{r.wallHangs}</span> /{' '}
+                        <span className="text-cyan">{r.snatches}</span>
+                      </td>
                       <td className="mono text-cyan">{ppm}</td>
-                      <td className="mono">{avgHold}</td>
                       <td style={{ minWidth: 110 }}>
                         <div
                           style={{

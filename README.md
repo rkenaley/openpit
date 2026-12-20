@@ -13,7 +13,7 @@ Walk-on and local competitive paintball suffer from three connected retention ki
 3. **Unwatchable shared-clock stagnation** (stalling, snowballs, no central objective)
 
 **OpenPit** solves #1 and #2 for *every* paintball field and *every* ruleset (X-Ball, Mech 3v3, Hyperball, Walk-On, or FlagRush Paintball).  
-**FlagRush Paintball** solves #3 with a formalized **dual chess-clock asymmetric paintball format** (3v3 to 7v7, NXL fouls, extra-innings OT where **fastest score wins**).
+**FlagRush Paintball** solves #3 with an **NSL-harmonized dual chess-clock format** (clip flag carry with direct handoffs, Zones 1/2/3 + 10-pt Wall Hang, Defense Snatch with +15s turnover burn, 3v3–7v7, NXL fouls, fastest-OT wins, no Bonus Try).
 
 ---
 

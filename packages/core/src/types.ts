@@ -18,19 +18,23 @@ export type RulesetKind = 'flagrush' | 'simple';
 
 export type MatchEndMode = 'bank_exhaustion' | 'race_to';
 
+export type FieldZone = 0 | 1 | 2 | 3;
+
 export interface FlagRushConfig {
   teamSize: number; // 3..7
   endMode: MatchEndMode;
-  targetPoints: number; // used when endMode === 'race_to'
+  targetPoints: number; // used when endMode === 'race_to' (e.g. 25)
   bankSeconds: number; // per-team offensive clock bank
   roundCapSeconds: number; // max live seconds per inning
   roundMinBurnSeconds: number; // minimum bank cost per completed inning (default 20)
   concedePenaltySeconds: number; // added on top of max(elapsed, minBurn) (default 20)
+  snatchBurnPenaltySeconds: number; // defensive turnover clock burn on Snatch (default 15)
   pitBreakSeconds: number; // rest between innings, incl. consecutive offense
   otInningCapSeconds: number; // per-inning cap in extra innings OT
-  flagPoints: number; // default 1
-  endlinePoints: number; // default 2
-  flagEndsInning: boolean; // default true
+  zone1Points: number; // default 1
+  zone2Points: number; // default 2
+  zone3Points: number; // default 3
+  wallHangPoints: number; // default 10 (overwrites zone points)
 }
 
 export interface RulesetDescriptor {
@@ -50,20 +54,21 @@ export interface RulesetDescriptor {
 export interface RatingSnapshot {
   mu: number;
   sigma: number;
-  /** Conservative display rating scaled to intuitive esports MMR (starts ~1000 for Rec) */
+  /** Conservative display rating scaled to intuitive esports MMR */
   mmr: number;
   wins: number;
   losses: number;
   ties: number;
   streak: number; // positive = win streak, negative = loss streak
   matchesPlayed: number;
-  // Optional FlagRush telemetry
+  // FlagRush NSL-harmonized telemetry
   offensiveSeconds: number;
   offensivePoints: number;
   defensiveSecondsHeld: number;
   defensivePointsAllowed: number;
-  flagPulls: number;
-  endlineCrosses: number;
+  wallHangs: number;
+  snatches: number;
+  zonePoints: number;
   concessions: number;
   foulsCommitted: number;
 }
@@ -111,27 +116,21 @@ export interface TeamAssignment {
   note?: string;
 }
 
+export interface TeamMatchTelemetry {
+  offensiveSeconds: number;
+  offensivePoints: number;
+  defensiveSecondsHeld: number;
+  defensivePointsAllowed: number;
+  wallHangs: number;
+  snatches: number;
+  zonePoints: number;
+  concessions: number;
+  fouls: number;
+}
+
 export interface MatchStatsDelta {
-  teamA: {
-    offensiveSeconds: number;
-    offensivePoints: number;
-    defensiveSecondsHeld: number;
-    defensivePointsAllowed: number;
-    flagPulls: number;
-    endlineCrosses: number;
-    concessions: number;
-    fouls: number;
-  };
-  teamB: {
-    offensiveSeconds: number;
-    offensivePoints: number;
-    defensiveSecondsHeld: number;
-    defensivePointsAllowed: number;
-    flagPulls: number;
-    endlineCrosses: number;
-    concessions: number;
-    fouls: number;
-  };
+  teamA: TeamMatchTelemetry;
+  teamB: TeamMatchTelemetry;
 }
 
 export interface MatchRecord {

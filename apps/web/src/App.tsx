@@ -27,7 +27,7 @@ import { PitchDeckView } from './components/PitchDeckView';
 
 type Tab = 'lobby' | 'runner' | 'ladder' | 'pitch';
 
-const STORAGE_KEY = 'openpit_state_v2';
+const STORAGE_KEY = 'openpit_state_v3';
 
 interface PersistedState {
   players: Player[];
